@@ -1,80 +1,117 @@
-Reinforcement Learning for Optimal Trade Execution
+# Reinforcement Learning for Optimal Trade Execution
 
-This project implements a finite-horizon optimal execution problem as a Markov Decision Process (MDP) and solves it using tabular Q-learning. The goal is to liquidate a fixed inventory over a discrete time horizon while accounting for stochastic price dynamics and market impact. Performance is compared against standard execution benchmarks using risk-adjusted metrics (Sharpe ratio).
+This repository implements an optimal trade execution problem using **reinforcement learning**, formulated as a **finite-horizon Markov Decision Process (MDP)** and solved via **tabular Q-learning**.  
+The objective is to liquidate a fixed inventory over a discrete time horizon while accounting for **stochastic price dynamics**, **market impact**, and **risk exposure**.
 
-What’s in here
+Performance is evaluated against standard execution benchmarks using **risk-adjusted metrics**, primarily the **Sharpe ratio**.
 
-Core idea
+---
 
-At each time step, an agent chooses how many shares to sell (discrete action) given:
-	•	remaining time
-	•	remaining inventory
-	•	current discretized price state
+## Problem Overview
 
-The environment returns:
-	•	next price state (stochastic + impact)
-	•	reward = execution revenue minus impact costs
+At each discrete time step, an agent decides how many shares to sell given:
 
-Environments implemented
+- Remaining time
+- Remaining inventory
+- Current discretized price state
 
-Four environments are included to study how execution behavior changes under different market frictions:
-	1.	Base Linear-Impact Environment
-	•	linear temporary impact
-	•	moderate volatility
-	•	baseline required by the assignment
-	2.	AC-Like (Almgren–Chriss-inspired) Environment
-	•	stronger temporary impact
-	•	small permanent impact component
-	•	encourages smoother liquidation in theory
-	3.	High-Volatility Environment
-	•	elevated stochastic noise
-	•	tests whether the agent learns to front-load liquidation to reduce exposure
-	4.	Cubic-Impact + Softmax Exploration Environment
-	•	nonlinear (convex) temporary impact penalizing large trades
-	•	softmax action selection used to stabilize learning and improve exploration
+The environment simulates:
+- Stochastic price evolution
+- Execution impact
+- Rewards based on executed trades
 
-Methods
+The learned policy is evaluated using risk-adjusted performance measures.
 
-Q-learning (tabular, finite horizon)
-	•	State: (t, inventory, price_bucket)
-	•	Action: sell a ∈ {0,1,2,3,4,5} shares
-	•	Reward: execution revenue net of impact costs
-	•	Transition: stochastic price update + deterministic inventory update
-	•	Key params: T=20, I=20, A=6, alpha=0.05, gamma=1.0
+---
 
-Benchmarks
+## Core Framework
+
+**State Space**
+- Time remaining
+- Inventory remaining
+- Discretized price bucket
+  
+**Action Space**
+- Sell a ∈ {0, 1, 2, 3, 4, 5} shares
+
+**Reward**
+- Execution revenue minus market impact costs
+
+**Transition**
+- Stochastic price update
+- Deterministic inventory update
+
+**Learning Algorithm**
+- Tabular Q-learning (finite horizon)
+- Learning rate (alpha = 0.05)
+- Discount factor (gamma = 1.0)
+
+---
+
+## Environments Implemented
+
+Four execution environments are implemented to study how market structure affects optimal execution behavior:
+
+### 1. Base Linear-Impact Environment
+- Linear temporary market impact
+- Moderate price volatility
+- Serves as the baseline environment
+
+### 2. AC-Like (Almgren–Chriss Inspired) Environment
+- Stronger temporary impact
+- Small permanent impact component
+- Encourages smoother execution paths
+
+### 3. High-Volatility Environment
+- Elevated stochastic price noise
+- Tests robustness under execution risk
+- Incentivizes early liquidation
+
+### 4. Cubic-Impact + Softmax Exploration Environment
+- Nonlinear (convex) temporary impact
+- Penalizes large trades more heavily
+- Softmax action selection improves exploration and convergence stability
+
+---
+
+## Benchmarks
 
 The learned RL strategy is compared against:
-	•	Constant-rate execution (uniform liquidation over time)
-	•	Immediate liquidation (sell all at t=0)
 
-Evaluation
+- **All-at-Once Execution**  
+  Immediate liquidation at the initial time step
 
-Primary metric:
-	•	Sharpe ratio (risk-adjusted performance)
+- **Constant-Rate Execution**  
+  Uniform liquidation over the entire horizon
 
-Also tracked:
-	•	mean/variance of episode rewards
-	•	convergence diagnostics (Q-value stability)
-	•	inventory and price trajectories
-	•	reward/PnL histograms
+These benchmarks provide interpretable baselines for economic comparison.
 
-Key findings (high-level)
+---
 
-Across all tested environments, the learned RL policy adapts to the impact structure (e.g., smoother schedules under cubic costs, more front-loaded trading under high volatility). However, risk from price volatility dominates impact savings, and immediate liquidation often achieves the highest Sharpe ratio under the parameter regimes studied. This does not indicate learning failure, but rather reflects the economic structure of the environment.
+## Evaluation Metrics
 
-How to run
-	1.	Open the notebook in Jupyter:
-	•	notebooks/RL.ipynb
-	2.	Run cells top-to-bottom.
-	3.	Plots for convergence, execution paths, Sharpe comparisons, and histograms will be generated.
+- **Total execution reward**
+- **Reward variance**
+- **Sharpe ratio (primary metric)**
 
-Notes
-	•	Price is discretized into a fixed grid (P buckets). If you change volatility or impact strength, adjust the grid range to avoid out-of-bounds indexing.
-	•	Softmax exploration is used in the nonlinear (cubic) environment to prevent premature convergence to a suboptimal policy.
+All results are reported over multiple simulated episodes to assess stability and robustness.
 
-Reference
+---
 
-Hambly, Ben M., Xu, Renyuan, & Yang, Huining. Recent Advances in Reinforcement Learning in Finance. SSRN (2021). https://ssrn.com/abstract=3971071
+## Key Results Summary
 
+- Across all environments, the **all-at-once benchmark consistently achieves the highest Sharpe ratio**
+- RL policies adapt execution paths sensibly but remain **volatility-dominated**
+- Increased market impact encourages smoother liquidation but does not overturn the economic dominance of early execution
+- Softmax exploration improves learning stability but does not change the optimal economic conclusion
 
+These results align with classical execution theory:  
+> In volatility-dominated markets, minimizing time-in-market is the primary concern.
+
+---
+
+## References
+
+Hambly, B. M., Xu, R., & Yang, H. (2021).  
+*Recent Advances in Reinforcement Learning in Finance*.  
+Available at SSRN: https://ssrn.com/abstract=3971071
